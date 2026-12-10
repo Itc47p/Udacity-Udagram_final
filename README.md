@@ -27,6 +27,8 @@ This application is provided to you as an alternative starter project if you do 
 - The API also targets Node 22 for Elastic Beanstalk. Its configuration tests
   and packaged startup have been checked locally, but AWS deployment has not
   yet been verified. The frontend build and tests still use Node 16.
+- The API uses the end-of-support AWS SDK for JavaScript v2. It needs migration
+  to v3 before a security-sensitive production deployment.
 - PostgreSQL (local or RDS).
 - AWS CLI v2 and an S3 media bucket for photo uploads and deployment.
 
