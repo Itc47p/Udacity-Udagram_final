@@ -44,6 +44,24 @@ Photo uploads require an S3 media bucket and AWS credentials. AWS resources
 can incur charges; review your course's AWS instructions and budget first.
 The deployment scripts and CircleCI configuration still require setup.
 
+Run `npm run build` from the repository root to build both applications.
+The API build produces `udagram/udagram-api/www/Archive.zip`; connecting that
+archive to an Elastic Beanstalk environment is a separate deployment step.
+The frontend build uses the development configuration. To build for production:
+
+```bash
+cd udagram/udagram-frontend
+API_URL=https://your-api-host/api/v0 npm run build:production
+```
+
+`API_URL` is public browser configuration, not a place for secrets. The build
+writes it to `www/assets/runtime-config.js`. A production build without a valid
+URL fails instead of pointing to localhost. After configuring AWS, set
+`FRONTEND_BUCKET` to the frontend bucket name and run `npm run deploy` from the
+frontend folder with `API_URL` also set. The deployment script does not change
+bucket permissions or delete old objects; the bucket must be configured for
+hosting separately. Use HTTPS for a public deployment.
+
 ## Testing
 
 Run `npm test` from the repository root to run the API configuration and
