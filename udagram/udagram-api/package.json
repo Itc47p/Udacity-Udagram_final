@@ -14,7 +14,7 @@
     "prod": "npx tsc && node ./www/server.js",
     "clean": "rm -rf www/",
     "deploy": "npm run build && eb list && eb use udagram-api-dev && eb deploy",
-    "build": "npm run clean && tsc && cp .npmrc package.json package-lock.json Procfile www/ && cd www && zip -rq Archive.zip .",
+    "build": "npm run clean && tsc && cp .npmrc package.json package-lock.json Procfile www/ && cp -R certs www/ && cd www && zip -rq Archive.zip .",
     "test": "mocha test/**/*.spec.js"
   },
   "keywords": [],
