@@ -42,7 +42,7 @@ This application is provided to you as an alternative starter project if you do 
 
 Photo uploads require an S3 media bucket and AWS credentials. AWS resources
 can incur charges; review your course's AWS instructions and budget first.
-The deployment scripts and CircleCI configuration still require setup.
+The deployment scripts still require AWS setup.
 
 Run `npm run build` from the repository root to build both applications.
 The API build produces `udagram/udagram-api/www/Archive.zip`; connecting that
@@ -67,6 +67,11 @@ hosting separately. Use HTTPS for a public deployment.
 Run `npm test` from the repository root to run the API configuration and
 frontend unit tests. The frontend tests require Chrome or a compatible browser.
 Run `npm run frontend:e2e` from the root for end-to-end tests.
+
+The CircleCI workflow installs dependencies, runs unit tests, and builds both
+applications on pushes. Its frontend build uses a non-deployable example API
+URL for validation. It does not deploy to AWS; deployment must be configured
+and tested separately after the cloud resources are ready.
 
 ### Unit Tests:
 

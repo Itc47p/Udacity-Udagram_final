@@ -1,78 +1,41 @@
 version: 2.1
+
 orbs:
-  # orgs contain basc recipes and reproducible actions (install node, aws, etc.)
-  node: circleci/node@5.0.2
-  eb: circleci/aws-elastic-beanstalk@2.0.1
-  aws-cli: circleci/aws-cli@3.1.1
-  # different jobs are calles later in the workflows sections
+  browser-tools: circleci/browser-tools@1.4.8
+
 jobs:
-  build:
+  build-and-test:
     docker:
-      # the base image can run most needed actions with orbs
-      - image: "cimg/node:14.15"
+      - image: cimg/node:16.20-browsers
     steps:
-      # install node and checkout code
-      - node/install:
-          node-version: '14.15'         
       - checkout
-      # Use root level package.json to install dependencies in the frontend app
+      - browser-tools/install-chrome
       - run:
-          name: Install Front-End Dependencies
-          command: |
-            echo "NODE --version" 
-            echo $(node --version)
-            echo "NPM --version" 
-            echo $(npm --version)
-            npm run frontend:install
-      # TODO: Install dependencies in the the backend API          
+          name: Install API dependencies
+          working_directory: udagram/udagram-api
+          command: npm ci --legacy-peer-deps
       - run:
-          name: Install API Dependencies
-          command: |
-           echo "TODO: Install dependencies in the the backend API  "
-      # TODO: Lint the frontend
+          name: Install frontend dependencies
+          working_directory: udagram/udagram-frontend
+          command: npm ci --legacy-peer-deps
       - run:
-          name: Front-End Lint
-          command: |
-            echo "TODO: Lint the frontend"
-      # TODO: Build the frontend app
+          name: Test API
+          command: npm run api:test
       - run:
-          name: Front-End Build
-          command: |
-            echo "TODO: Build the frontend app"
-      # TODO: Build the backend API      
+          name: Test frontend
+          working_directory: udagram/udagram-frontend
+          command: npm test -- --browsers=ChromeHeadless --progress=false
       - run:
-          name: API Build
-          command: |
-            echo "TODO: Build the backend API"
-  # deploy step will run only after manual approval
-  deploy:
-    docker:
-      - image: "cimg/base:stable"
-      # more setup needed for aws, node, elastic beanstalk
-    steps:
-      - node/install:
-          node-version: '14.15' 
-      - eb/setup
-      - aws-cli/setup
-      - checkout
+          name: Build API
+          command: npm run api:build
       - run:
-          name: Deploy App
-          # TODO: Install, build, deploy in both apps
-          command: |
-            echo "# TODO: Install, build, deploy in both apps"
-            
+          name: Validate production frontend build
+          working_directory: udagram/udagram-frontend
+          environment:
+            API_URL: https://api.example.invalid/api/v0
+          command: npm run build:production
+
 workflows:
   udagram:
     jobs:
-      - build
-      - hold:
-          filters:
-            branches:
-              only:
-                - master
-          type: approval
-          requires:
-            - build
-      - deploy:
-          requires:
-            - hold
+      - build-and-test
