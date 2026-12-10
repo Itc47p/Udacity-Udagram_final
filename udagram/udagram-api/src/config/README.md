@@ -1,16 +1,18 @@
 
-## Environment Variables Explaination
+## API environment variables
 
-You need a separate S3 Media bucket !
+The API reads environment variables at startup and also loads an optional `.env`
+file from its working directory. Copy `.env.example` in the API folder to `.env`
+for local use. Never commit `.env` or real credentials.
 
-`POSTGRES_HOST` : Your Postgres DB host  
-`POSTGRES_USERNAME` : Your Postgres DB username  
-`POSTGRES_DB` : Your Postgres DB username  
-`POSTGRES_PASSWORD` : Your Postgres DB username  
-`PORT` : Currently set to BOTH DB port && application port *Needs fix*  
-`AWS_REGION` : Your MEDIA bucket AWS region EG.: "eu-west-3"  
-`AWS_PROFILE` : Set when setting up AWS CLI, by default should be set up to "default"  
-`AWS_BUCKET` : Your media bucket name EG.: "mediabucket123123"  
-`URL` : Your backend URL, can be found after creating EB Environment  
-`JWT_SECRET` : Your JWT token secret, can be set to any value
+- `POSTGRES_HOST`, `POSTGRES_USERNAME`, `POSTGRES_DB`: required database connection settings.
+- `POSTGRES_PASSWORD`: database password; local socket authentication may not need one.
+- `JWT_SECRET`: required secret used to sign tokens. Generate a strong random value,
+  keep it private, and use a stable value across API restarts.
+- `PORT`: API listening port, defaulting to 8080.
+- `AWS_REGION` and `AWS_BUCKET`: region and bucket **name** for media uploads.
+  Uploads additionally require AWS credentials or an IAM role with access to the bucket.
+- `URL`: frontend URL, used for logging.
+
+Store production values in the deployment environment, not in source control.
 

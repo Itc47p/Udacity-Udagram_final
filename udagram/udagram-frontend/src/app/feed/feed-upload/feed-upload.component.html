@@ -1,11 +1,9 @@
-<form [formGroup]="uploadForm" (submit)="onSubmit($event)">`
-    <label>
-        <input type="file" (change)="selectImage($event)" accept="image/*" style="display:none"/>
-        <img *ngIf="previewDataUrl" [src]="previewDataUrl" style="width:50px; height: 50px;" />
-        <a *ngIf="!previewDataUrl" ion-button color="secondary">
-            Select a Photo
-        </a>
-    </label>
+<form class="ion-padding" [formGroup]="uploadForm" (submit)="onSubmit($event)">
+    <input #photoInput type="file" (change)="selectImage($event)" accept="image/*" hidden />
+    <ion-button color="primary" type="button" (click)="photoInput.click()">
+        Select a Photo
+    </ion-button>
+    <img *ngIf="previewDataUrl" [src]="previewDataUrl" class="photo-preview" alt="Selected photo preview" />
     <ion-item>
         <ion-label position="floating" color="primary">Caption</ion-label>
         <ion-input type="text" formControlName="caption" required></ion-input>
@@ -15,5 +13,8 @@
         type="submit"
         [disabled]="!uploadForm.valid || !file">
         Post
+      </ion-button>
+      <ion-button color="medium" type="button" (click)="cancel()">
+        Back to Home
       </ion-button>
 </form>

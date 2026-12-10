@@ -27,10 +27,10 @@ describe('MenubarPage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('title should be enviornment.AppTitle', () => {
+  it('title should be the configured app name', () => {
     const app = fixture.nativeElement;
     const title = app.querySelectorAll('ion-title');
     expect(title.length).toEqual(1);
-    expect(title[0].innerText).toEqual(environment.appName);
+    expect(title[0].textContent.trim()).toEqual(environment.appName);
   });
 });
