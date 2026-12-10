@@ -4,6 +4,22 @@ orbs:
   browser-tools: circleci/browser-tools@1.4.8
 
 jobs:
+  api-node-22:
+    docker:
+      - image: cimg/node:22.22
+    steps:
+      - checkout
+      - run:
+          name: Install API dependencies
+          working_directory: udagram/udagram-api
+          command: npm ci --legacy-peer-deps
+      - run:
+          name: Test API
+          command: npm run api:test
+      - run:
+          name: Build API
+          command: npm run api:build
+
   build-and-test:
     docker:
       - image: cimg/node:16.20-browsers
@@ -39,3 +55,4 @@ workflows:
   udagram:
     jobs:
       - build-and-test
+      - api-node-22

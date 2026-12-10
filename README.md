@@ -24,6 +24,9 @@ This application is provided to you as an alternative starter project if you do 
 - Node 16 and npm 8 for the current legacy starter toolchain. Node 16 is
   end-of-life; the application and dependencies need upgrading before a
   security-sensitive production deployment.
+- The API also targets Node 22 for Elastic Beanstalk. Its configuration tests
+  and packaged startup have been checked locally, but AWS deployment has not
+  yet been verified. The frontend build and tests still use Node 16.
 - PostgreSQL (local or RDS).
 - AWS CLI v2 and an S3 media bucket for photo uploads and deployment.
 
@@ -69,9 +72,10 @@ frontend unit tests. The frontend tests require Chrome or a compatible browser.
 Run `npm run frontend:e2e` from the root for end-to-end tests.
 
 The CircleCI workflow installs dependencies, runs unit tests, and builds both
-applications on pushes. Its frontend build uses a non-deployable example API
-URL for validation. It does not deploy to AWS; deployment must be configured
-and tested separately after the cloud resources are ready.
+applications on pushes. It also tests and builds the API with Node 22. Its
+frontend build uses a non-deployable example API URL for validation. It does
+not deploy to AWS; deployment must be configured and tested separately after
+the cloud resources are ready.
 
 ### Unit Tests:
 
