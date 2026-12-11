@@ -62,7 +62,7 @@ jobs:
   # Deploy API to Elastic Beanstalk
   deploy-api:
     docker:
-      - image: cimg/aws:2024.11
+      - image: cimg/aws:2024.09
     steps:
       - checkout
       - attach_workspace:
