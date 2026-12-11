@@ -24,7 +24,7 @@ jobs:
           command: npm run api:test
       - run:
           name: Test deployment configuration
-          command: python3 .circleci/test_configure_api_environment.py
+          command: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .circleci -p 'test_*.py'
       - run:
           name: Test frontend
           working_directory: udagram/udagram-frontend
@@ -102,7 +102,7 @@ jobs:
               --application-name "${EB_APP_NAME}" \
               --version-label "build-${CIRCLE_BUILD_NUM}" \
               --source-bundle "S3Bucket=${AWS_EB_SOURCE_BUCKET},S3Key=${ARCHIVE_KEY}" \
-              --region ${AWS_REGION} || true
+              --region ${AWS_REGION}
             
             wait_for_environment_ready() {
               echo "Waiting for environment to be in Ready state..."
@@ -114,8 +114,19 @@ jobs:
                   --output text)
 
                 if [ "$ENV_STATUS" = "Ready" ]; then
-                  echo "✅ Environment is Ready"
-                  return 0
+                  if [ -z "${1:-}" ]; then
+                    echo "✅ Environment is Ready"
+                    return 0
+                  fi
+                  ENV_VERSION=$(aws elasticbeanstalk describe-environments \
+                    --environment-name "${EB_ENV_NAME}" \
+                    --region "${AWS_REGION}" \
+                    --query 'Environments[0].VersionLabel' \
+                    --output text)
+                  if [ "$ENV_VERSION" = "$1" ]; then
+                    echo "✅ Environment is Ready with version $ENV_VERSION"
+                    return 0
+                  fi
                 fi
 
                 echo "Attempt $i/60: Environment status is $ENV_STATUS, waiting..."
@@ -135,19 +146,10 @@ jobs:
               --environment-name "${EB_ENV_NAME}" \
               --version-label "build-${CIRCLE_BUILD_NUM}" \
               --region ${AWS_REGION}
+            wait_for_environment_ready "build-${CIRCLE_BUILD_NUM}"
       - run:
           name: Wait for Beanstalk deployment
-          command: |
-            sleep 10
-            for i in {1..30}; do
-              if curl -sf "${API_URL}/health" > /dev/null 2>&1; then
-                echo "✅ API health check passed"
-                exit 0
-              fi
-              echo "Attempt $i/30: Waiting for API..."
-              sleep 10
-            done
-            echo "⚠️  API not responding yet (deployment may still be in progress)"
+          command: bash .circleci/verify_deployment.sh api
 
   # Deploy frontend to S3
   deploy-frontend:
@@ -204,7 +206,7 @@ jobs:
               --bucket ${FRONTEND_BUCKET} \
               --website-configuration \
               'IndexDocument={Suffix=index.html},ErrorDocument={Key=index.html}' \
-              --region ${AWS_REGION} || true
+              --region ${AWS_REGION}
             
             echo "✅ Bucket configured"
       - run:
@@ -255,31 +257,24 @@ jobs:
       - run:
           name: Verify frontend deployment
           command: |
-            FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            export FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
             echo "📱 Frontend URL: ${FRONTEND_URL}"
-            
-            # Verify website is accessible
-            if curl -sf ${FRONTEND_URL} > /dev/null; then
-              echo "✅ Frontend is accessible"
-            else
-              echo "⚠️  Frontend not immediately accessible (may need CDN propagation)"
-            fi
+            bash .circleci/verify_deployment.sh frontend
 
   # Verify deployment
   verify-deployment:
     docker:
       - image: cimg/node:16.20-browsers
     steps:
-      - browser-tools/install-chrome
+      - checkout
       - run:
           name: Verify API health
-          command: |
-            curl -sf "${API_URL}/health" && echo "✅ API is healthy" || echo "⚠️  API health check failed"
+          command: bash .circleci/verify_deployment.sh api
       - run:
           name: Verify frontend is live
           command: |
-            FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
-            curl -sf ${FRONTEND_URL} | grep -q "Udagram" && echo "✅ Frontend is live" || echo "⚠️  Frontend check failed"
+            export FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            bash .circleci/verify_deployment.sh frontend
       - run:
           name: Deployment summary
           command: |

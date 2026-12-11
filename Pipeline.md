@@ -291,21 +291,22 @@ filters:
      --application-name ${EB_APP_NAME} \
      --environment-name ${EB_ENV_NAME} \
      --version-label build-${BUILD_NUM}
+   wait_for_environment_ready "build-${BUILD_NUM}"
    ```
    - Injects the CircleCI API settings into the environment before deploying
    - Deploys the new application version in a separate update
    - Stops old instances gracefully
    - Starts new instances with updated code
-   - Waits for health check to pass
+   - Waits for the requested application version to become Ready
 
 8. **Monitor Health Checks**
    - Beanstalk performs automated health checks
    - Validates API responses
-   - Rolls back if health check fails
+   - The job fails if the application does not respond
 
 **Output:**
 - ✅ API running with new code
-- ✅ Environment health restored
+- ✅ Requested version is Ready and the API responds
 - ❌ Deployment fails if environment is unstable
 
 **Failure Handling:**
@@ -321,7 +322,7 @@ filters:
 
 **Purpose:** Deploy frontend to AWS S3 static website
 
-**Docker Image:** `cimg/base:stable`
+**Docker Image:** `cimg/node:16.20-browsers`
 
 **Prerequisites:** deploy-api must pass
 
@@ -453,19 +454,19 @@ filters:
 
 2. **API Health Check**
    ```bash
-   curl -s http://udagram-api-env-1.eba-c7epgf35.us-east-1.elasticbeanstalk.com/api/v0/feed
+   bash .circleci/verify_deployment.sh api
    ```
    - Makes HTTP request to API
    - Verifies response status 200
-   - Confirms database connectivity
-   - Checks JSON response format
+   - Checks the API's `/api/v0/` response
 
 3. **Frontend Availability Check**
    ```bash
-   curl -s http://udagram-frontend-chris-harrington.s3-website-us-east-1.amazonaws.com/
+   FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com" \
+     bash .circleci/verify_deployment.sh frontend
    ```
    - Verifies frontend is accessible
-   - Checks HTML content loads
+   - Checks the HTML contains the application root
    - Confirms S3 website hosting works
 
 4. **Print Success Message**
@@ -478,7 +479,7 @@ filters:
 **Output:**
 - ✅ Both services responding
 - ✅ Full deployment successful
-- ❌ Verification fails if either service down (non-blocking)
+- ❌ Verification fails if either service does not respond correctly
 
 **Duration:** 1-2 minutes
 
@@ -579,7 +580,7 @@ workflows:
   - Health check timeout
 - **Result:** Deployment stops
 - **Status:** ❌ FAILED
-- **Rollback:** Automatic (previous version continues)
+- **Rollback:** Check Elastic Beanstalk and restore a previous version if needed
 - **Action:** Check logs, fix issue, redeploy
 
 ### Deploy-Frontend Failures
@@ -593,10 +594,10 @@ workflows:
 - **Action:** Check S3 access, retry
 
 ### Verification Failures
-- **Cause:** Health checks fail (non-blocking)
-- **Result:** Workflow completes but alerts developer
-- **Status:** ⚠️ WARNING
-- **Action:** Manually test and investigate
+- **Cause:** API or frontend verification fails
+- **Result:** Workflow fails
+- **Status:** ❌ FAILED
+- **Action:** Check deployment logs and service availability
 
 ---
 

@@ -101,6 +101,9 @@ class DeployApiTest(unittest.TestCase):
             "    print('aws: error: argument operation: Invalid choice', file=sys.stderr)\n"
             "    sys.exit(2)\n"
             "if args[:2] == ['elasticbeanstalk', 'describe-environments']:\n"
+            "    if 'Environments[0].VersionLabel' in args:\n"
+            "        print('old-version' if os.environ.get('STAY_OLD_VERSION') else 'build-123')\n"
+            "        sys.exit(0)\n"
             "    calls = sum('describe-environments' in line for line in log.read_text().splitlines())\n"
             "    print('Ready' if calls == 1 or (calls >= 3 and not os.environ.get('STAY_UPDATING')) else 'Updating')\n"
         )
@@ -145,7 +148,8 @@ class DeployApiTest(unittest.TestCase):
         describe = [i for i, args in enumerate(calls) if "describe-environments" in args]
         version = next(i for i, args in enumerate(calls) if "--version-label" in args and "update-environment" in args)
         self.assertGreaterEqual(len(describe), 3)
-        self.assertLess(describe[-1], version)
+        self.assertTrue(any(i < version for i in describe))
+        self.assertTrue(any(i > version and "Environments[0].VersionLabel" in calls[i] for i in describe))
 
     def test_does_not_deploy_version_if_configuration_update_times_out(self):
         self.env["STAY_UPDATING"] = "1"
@@ -156,6 +160,12 @@ class DeployApiTest(unittest.TestCase):
             "update-environment" in args and "--version-label" in args
             for args in self.calls()
         ))
+
+    def test_fails_if_new_version_never_becomes_ready(self):
+        self.env["STAY_OLD_VERSION"] = "1"
+        result = self.run_deploy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not become ready", result.stderr)
 
 
 if __name__ == "__main__":
