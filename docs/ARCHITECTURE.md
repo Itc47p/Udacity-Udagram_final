@@ -91,9 +91,12 @@ Udagram is a full-stack photo-sharing social media application deployed on AWS w
 
 **Instance:** `udagram-db` (t3.micro)
 
+**Endpoint:** `udagram-db.csyarh2eotm9.us-east-1.rds.amazonaws.com:5432`
+
 **Configuration:**
 - Private subnet (no public access)
 - Security group allows Beanstalk only
+- Environment variable: `POSTGRES_HOST=udagram-db.csyarh2eotm9.us-east-1.rds.amazonaws.com`
 - Automated backups
 - Multi-AZ for high availability (optional)
 
@@ -109,11 +112,15 @@ Udagram is a full-stack photo-sharing social media application deployed on AWS w
 **Buckets:**
 
 **Frontend Bucket:** `udagram-frontend-chris-harrington`
-- Purpose: Static website hosting
-- Public read access
-- Configured for website hosting
-- index.html as default
-- Cache control via S3 headers
+- Purpose: Static website hosting for Angular app
+- Hosted as: http://udagram-frontend-chris-harrington.s3-website-us-east-1.amazonaws.com
+- Static website hosting: ✅ Enabled
+- Index document: index.html (SPA routing)
+- Error document: index.html (SPA routing)
+- Public read access: ✅ Enabled via bucket policy
+- Cache control via S3 headers:
+  - index.html: No cache (max-age=0)
+  - Assets (JS/CSS): 1 year cache (hash-based filenames)
 
 **Media Bucket:** `udagram-media-ch`
 - Purpose: User photo storage
@@ -126,7 +133,9 @@ Udagram is a full-stack photo-sharing social media application deployed on AWS w
 
 **Technology:** CircleCI
 
-**Trigger:** Push to `develop_harrington` branch
+**Trigger:** Push to `main` branch (automatically deploys on git push)
+
+**Status:** ✅ All 5 jobs passing
 
 **Jobs:**
 
@@ -142,19 +151,22 @@ Udagram is a full-stack photo-sharing social media application deployed on AWS w
    - Duration: ~3-5 minutes
 
 3. **deploy-api**
-   - Creates API archive
-   - Uploads to S3
-   - Creates Beanstalk version
-   - Updates Beanstalk environment
-   - Monitors health
+   - Creates API archive with built Node.js code
+   - Uploads archive to S3 (`udagram-deployments` bucket)
+   - Creates Beanstalk application version
+   - Updates Beanstalk environment with new version
+   - Waits for environment to reach "Ready" state before update
+   - Monitors health checks
    - Duration: ~5-10 minutes
 
 4. **deploy-frontend**
-   - Builds Angular app with API URL
-   - Creates S3 bucket if needed
-   - Uploads all files
-   - Sets cache headers
-   - Configures CORS
+   - Builds Angular app with API_URL injected at build time
+   - Creates S3 bucket if needed (or uses existing)
+   - Enables static website hosting on S3 bucket
+   - Sets public read access on bucket
+   - Uploads all static files to S3
+   - Sets cache headers (no-cache for index.html, 1-year for assets)
+   - Configures CORS on media bucket for uploads
    - Duration: ~3-5 minutes
 
 5. **verify-deployment**
@@ -389,5 +401,27 @@ Deployment Complete ✅
 
 ---
 
-**Last Updated:** 2026-12-10
-**Version:** 1.0
+**Last Updated:** 2026-12-11  
+**Version:** 1.1 - Updated for production deployment
+
+## Current Deployment Status
+
+### ✅ Live Services
+- **API:** http://udagram-api-env-1.eba-c7epgf35.us-east-1.elasticbeanstalk.com (Status: 200 OK)
+- **Frontend:** http://udagram-frontend-chris-harrington.s3-website-us-east-1.amazonaws.com (Status: 200 OK)
+- **Database:** Connected and operational
+
+### ✅ CI/CD Pipeline
+- **Trigger Branch:** main
+- **Status:** All 5 jobs passing
+- **Environment Variables:** 10 configured and active
+  - AWS credentials (IAM user: circleci-deploy)
+  - Database credentials
+  - S3 bucket references
+  - API configuration
+
+### ✅ Key Production Fixes
+1. S3 static website hosting automatically enabled in deploy step
+2. RDS endpoint updated to full FQDN for Beanstalk connectivity
+3. Environment readiness check added before Beanstalk updates
+4. Public access enabled on frontend bucket with proper bucket policy
