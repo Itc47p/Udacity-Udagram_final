@@ -265,14 +265,14 @@ workflows:
       - build-and-test
       - api-node-22
       
-      # Deploy if tests pass and on develop_harrington branch
+      # Deploy if tests pass and on main branch
       - deploy-api:
           requires:
             - build-and-test
             - api-node-22
           filters:
             branches:
-              only: develop_harrington
+              only: main
       
       # Deploy frontend after API deployment
       - deploy-frontend:
@@ -280,7 +280,7 @@ workflows:
             - deploy-api
           filters:
             branches:
-              only: develop_harrington
+              only: main
       
       # Verify deployment
       - verify-deployment:
@@ -288,4 +288,4 @@ workflows:
             - deploy-frontend
           filters:
             branches:
-              only: develop_harrington
+              only: main
