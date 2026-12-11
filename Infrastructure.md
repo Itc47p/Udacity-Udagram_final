@@ -1,5 +1,8 @@
 # AWS Infrastructure Documentation
 
+For the current infrastructure overview, see [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md).
+The details below are a historical deployment reference and may have changed.
+
 This document defines all the AWS infrastructure used in the Udagram CI/CD deployment project.
 
 ---

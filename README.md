@@ -14,6 +14,12 @@ A [workflow screenshot](screenshots/circleci-build-success.png) also shows
 the deployment sequence. Workflow #26 used the previous, non-blocking
 verification checks; the current pipeline fails if verification fails.
 
+## Documentation
+
+- [Infrastructure](docs/INFRASTRUCTURE.md)
+- [Application dependencies](docs/APP_DEPENDENCIES.md)
+- [Pipeline process](docs/PIPELINE.md)
+
 ---
 
 ### **You can use you own project completed in previous courses or use the provided Udagram app for completing this final project.**

@@ -1,5 +1,8 @@
 # Application Dependencies Documentation
 
+For the current dependency overview, see [docs/APP_DEPENDENCIES.md](docs/APP_DEPENDENCIES.md).
+The details below are a historical reference; use the package manifests for exact versions.
+
 This document defines all the dependencies and technologies used in the Udagram CI/CD deployment project.
 
 ---

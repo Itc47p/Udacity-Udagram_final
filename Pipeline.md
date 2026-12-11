@@ -1,5 +1,9 @@
 # CI/CD Pipeline Documentation
 
+For the current end-to-end process, see [docs/PIPELINE.md](docs/PIPELINE.md).
+The details below include historical examples; the CircleCI configuration is
+the source of truth for job commands.
+
 This document defines the structure and functional flow of the CircleCI pipeline configured for the Udagram project.
 
 ---
