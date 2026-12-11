@@ -101,6 +101,24 @@ jobs:
               --source-bundle "S3Bucket=${AWS_EB_SOURCE_BUCKET},S3Key=${ARCHIVE_KEY}" \
               --region ${AWS_REGION} || true
             
+            # Wait for environment to be ready before updating
+            echo "Waiting for environment to be in Ready state..."
+            for i in {1..60}; do
+              ENV_STATUS=$(aws elasticbeanstalk describe-environments \
+                --environment-name "${EB_ENV_NAME}" \
+                --region ${AWS_REGION} \
+                --query 'Environments[0].Status' \
+                --output text)
+              
+              if [ "$ENV_STATUS" = "Ready" ]; then
+                echo "✅ Environment is Ready"
+                break
+              fi
+              
+              echo "Attempt $i/60: Environment status is $ENV_STATUS, waiting..."
+              sleep 5
+            done
+            
             # Update environment to use new version
             aws elasticbeanstalk update-environment \
               --environment-name "${EB_ENV_NAME}" \
