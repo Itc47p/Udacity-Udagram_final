@@ -95,7 +95,7 @@ jobs:
               --region ${AWS_REGION}
             
             # Create Beanstalk application version
-            aws elasticbeanstalk create-app-version \
+            aws elasticbeanstalk create-application-version \
               --application-name "${EB_APP_NAME}" \
               --version-label "build-${CIRCLE_BUILD_NUM}" \
               --source-bundle "S3Bucket=${AWS_EB_SOURCE_BUCKET},S3Key=${ARCHIVE_KEY}" \
