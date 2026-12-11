@@ -196,20 +196,6 @@ jobs:
               --region ${AWS_REGION} || true
             
             echo "✅ Bucket configured"
-                --bucket ${FRONTEND_BUCKET} \
-                --policy "{
-                  \"Version\": \"2012-10-17\",
-                  \"Statement\": [{
-                    \"Effect\": \"Allow\",
-                    \"Principal\": \"*\",
-                    \"Action\": \"s3:GetObject\",
-                    \"Resource\": \"arn:aws:s3:::${FRONTEND_BUCKET}/*\"
-                  }]
-                }" \
-                --region ${AWS_REGION}
-              
-              echo "✅ Bucket created and configured"
-            fi
       - run:
           name: Deploy frontend to S3
           command: |
