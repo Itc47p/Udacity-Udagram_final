@@ -193,7 +193,7 @@ jobs:
             FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
             
             # Create CORS configuration
-            cat > cors-config.json <<EOF
+            cat > cors-config.json \<<EOF
             {
               "CORSRules": [
                 {
