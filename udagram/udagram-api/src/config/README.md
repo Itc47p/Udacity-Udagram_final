@@ -21,5 +21,8 @@ for local use. Never commit `.env` or real credentials.
   Uploads additionally require AWS credentials or an IAM role with access to the bucket.
 - `URL`: frontend URL, used for logging.
 
-Store production values in the deployment environment, not in source control.
+Store production values in CircleCI settings, not in source control. The
+deployment job updates the Elastic Beanstalk environment before deploying
+the application; see [Pipeline.md](../../../../Pipeline.md). Restrict access
+to both CircleCI and the Beanstalk environment configuration.
 

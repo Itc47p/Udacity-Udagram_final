@@ -283,14 +283,18 @@ filters:
    - Registers archive in Beanstalk
    - Version label: build-69, build-70, etc.
 
-7. **Update Elastic Beanstalk Environment**
+7. **Update Elastic Beanstalk Configuration and Deploy**
    ```bash
+   python3 .circleci/configure_api_environment.py
+   aws elasticbeanstalk wait environment-updated \
+     --environment-names "${EB_ENV_NAME}" --region "${AWS_REGION}"
    aws elasticbeanstalk update-environment \
      --application-name ${EB_APP_NAME} \
      --environment-name ${EB_ENV_NAME} \
      --version-label build-${BUILD_NUM}
    ```
-   - Deploys new version to environment
+   - Injects the CircleCI API settings into the environment before deploying
+   - Deploys the new application version in a separate update
    - Stops old instances gracefully
    - Starts new instances with updated code
    - Waits for health check to pass
@@ -491,29 +495,25 @@ These are stored in CircleCI project settings and injected into jobs:
 |----------|-------|---------|
 | `AWS_ACCESS_KEY_ID` | IAM user key | AWS authentication |
 | `AWS_SECRET_ACCESS_KEY` | IAM user secret | AWS authentication |
-| `AWS_REGION` | us-east-1 | AWS region |
-| `API_URL` | Beanstalk endpoint | Frontend config (build time) |
-| `EB_APP_NAME` | udagram-api | Beanstalk app name |
-| `EB_ENV_NAME` | udagram-api-env-1 | Beanstalk environment name |
-| `AWS_EB_SOURCE_BUCKET` | elasticbeanstalk-us-east-1-352413235820 | Beanstalk source files |
-| `AWS_EB_ARCHIVE_BUCKET` | udagram-deployments | Deployment archives |
-| `FRONTEND_BUCKET` | udagram-frontend-chris-harrington | Frontend bucket |
-| `MEDIA_BUCKET` | udagram-media-ch | Media storage |
+| `AWS_REGION` | Your AWS region | AWS region |
+| `API_URL` | Your API URL including `/api/v0` | Public frontend configuration |
+| `EB_APP_NAME` | Your application name | Beanstalk app name |
+| `EB_ENV_NAME` | Your environment name | Beanstalk environment name |
+| `AWS_EB_SOURCE_BUCKET` | Your source bucket | Beanstalk source files |
+| `AWS_EB_ARCHIVE_BUCKET` | Your archive bucket | Deployment archives |
+| `FRONTEND_BUCKET` | Your frontend bucket | Frontend bucket |
+| `MEDIA_BUCKET` | Your media bucket | Media storage |
+| `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST` | Your database settings | API database connection |
+| `JWT_SECRET` | Strong random secret | API token signing |
+| `POSTGRES_SSL_CA`, `URL` | Optional | API TLS certificate path and frontend URL |
 
 ### Beanstalk Environment Variables (Runtime)
 
-Injected into Elastic Beanstalk environment:
-
-```
-AWS_BUCKET=udagram-media-ch
-AWS_REGION=us-east-1
-JWT_SECRET=<32-char-hex-string>
-POSTGRES_DB=udagram
-POSTGRES_HOST=udagram-db.csyarh2eotm9.us-east-1.rds.amazonaws.com
-POSTGRES_PASSWORD=udagramHarrington
-POSTGRES_SSL_CA=certs/us-east-1-bundle.pem
-POSTGRES_USERNAME=postgres
-```
+The deploy job passes the settings above to Elastic Beanstalk before deploying
+the application version. `MEDIA_BUCKET` becomes `AWS_BUCKET` for the API.
+Optional settings are updated only when provided; remove obsolete optional
+settings in Elastic Beanstalk separately. Restrict access to CircleCI settings
+and Elastic Beanstalk environment configuration, and never commit secrets.
 
 ---
 

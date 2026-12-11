@@ -52,8 +52,10 @@ This application is provided to you as an alternative starter project if you do 
    See [API configuration](udagram/udagram-api/src/config/README.md).
    Environment variables already exported in the shell also work.
 3. Run `npm run dev` in the API folder.
-4. In a separate terminal, run `npm install` and `npm start` in
-   `udagram/udagram-frontend`. Open http://localhost:4200.
+4. In a separate terminal, run `npm install` and
+   `API_URL=http://localhost:8080/api/v0 npm start` in
+   `udagram/udagram-frontend`, substituting your API URL. Open http://localhost:4200.
+   The development server proxies API requests to `API_URL`.
 
 Photo uploads require an S3 media bucket and AWS credentials. AWS resources
 can incur charges; review your course's AWS instructions and budget first.
@@ -84,10 +86,10 @@ frontend unit tests. The frontend tests require Chrome or a compatible browser.
 Run `npm run frontend:e2e` from the root for end-to-end tests.
 
 The CircleCI workflow installs dependencies, runs unit tests, and builds both
-applications on pushes. It also tests and builds the API with Node 22. Its
-frontend build uses a non-deployable example API URL for validation. It does
-not deploy to AWS; deployment must be configured and tested separately after
-the cloud resources are ready.
+applications on pushes. It also tests and builds the API with Node 22. On the
+main branch it deploys to AWS using the settings described in
+[Pipeline.md](Pipeline.md). Configure those variables in CircleCI before use;
+production secrets must not be committed to the repository.
 
 ### Unit Tests:
 

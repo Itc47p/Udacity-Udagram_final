@@ -5,7 +5,7 @@ set -eu
 # Usage: FRONTEND_BUCKET=my-bucket AWS_REGION=us-east-1 bash bin/setup-s3-bucket.sh
 
 : "${FRONTEND_BUCKET:?Set FRONTEND_BUCKET to the frontend S3 bucket name}"
-: "${AWS_REGION:=us-east-1}"
+: "${AWS_REGION:?Set AWS_REGION to the AWS region}"
 
 echo "🔧 Setting up S3 bucket: ${FRONTEND_BUCKET}"
 

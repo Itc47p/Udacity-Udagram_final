@@ -23,6 +23,9 @@ jobs:
           name: Test API
           command: npm run api:test
       - run:
+          name: Test deployment configuration
+          command: python3 .circleci/test_configure_api_environment.py
+      - run:
           name: Test frontend
           working_directory: udagram/udagram-frontend
           command: npm test -- --browsers=ChromeHeadless --progress=false
@@ -71,7 +74,7 @@ jobs:
           name: Install AWS CLI and dependencies
           command: |
             sudo apt-get update
-            sudo apt-get install -y awscli zip
+            sudo apt-get install -y awscli zip python3
       - run:
           name: Create API archive
           working_directory: udagram/udagram-api
@@ -118,7 +121,18 @@ jobs:
               echo "Attempt $i/60: Environment status is $ENV_STATUS, waiting..."
               sleep 5
             done
-            
+
+            if [ "$ENV_STATUS" != "Ready" ]; then
+              echo "Elastic Beanstalk environment did not become ready" >&2
+              exit 1
+            fi
+
+            # Environment updates and application version updates are separate operations.
+            python3 .circleci/configure_api_environment.py
+            aws elasticbeanstalk wait environment-updated \
+              --environment-names "${EB_ENV_NAME}" \
+              --region "${AWS_REGION}"
+
             # Update environment to use new version
             aws elasticbeanstalk update-environment \
               --environment-name "${EB_ENV_NAME}" \

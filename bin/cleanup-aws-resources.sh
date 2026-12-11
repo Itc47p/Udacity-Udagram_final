@@ -10,11 +10,10 @@
 # IMPORTANT: This is DESTRUCTIVE. All data will be permanently deleted.
 #
 # Resources deleted:
-# - Elastic Beanstalk environment (Udagram-api-env-1)
-# - Elastic Beanstalk application (udagram-api)
-# - RDS database (udagram-db)
+# - Elastic Beanstalk environment and application
+# - RDS database
 # - S3 buckets (frontend, deployments, media)
-# - IAM user (circleci-deploy)
+# - IAM user
 # - Security groups created for this project
 #
 # Usage: ./bin/cleanup-aws-resources.sh
@@ -30,14 +29,14 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Configuration
-AWS_REGION="us-east-1"
-EB_ENV_NAME="udagram-api-env-1"
-EB_APP_NAME="udagram-api"
-RDS_DB_ID="udagram-db"
-FRONTEND_BUCKET="udagram-frontend-chris-harrington"
-DEPLOYMENTS_BUCKET="udagram-deployments"
-MEDIA_BUCKET="udagram-media-ch"
-IAM_USER="circleci-deploy"
+: "${AWS_REGION:?Set AWS_REGION}"
+: "${EB_ENV_NAME:?Set EB_ENV_NAME}"
+: "${EB_APP_NAME:?Set EB_APP_NAME}"
+: "${RDS_DB_ID:?Set RDS_DB_ID}"
+: "${FRONTEND_BUCKET:?Set FRONTEND_BUCKET}"
+: "${DEPLOYMENTS_BUCKET:?Set DEPLOYMENTS_BUCKET}"
+: "${MEDIA_BUCKET:?Set MEDIA_BUCKET}"
+: "${IAM_USER:?Set IAM_USER}"
 
 echo -e "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${BLUE}║      AWS Resource Cleanup - Udagram Project                     ║${NC}"
@@ -197,7 +196,7 @@ echo "  ✓ Elastic Beanstalk environment"
 echo "  ✓ Elastic Beanstalk application"
 echo "  ✓ RDS database"
 echo "  ✓ S3 buckets (frontend, deployments, media)"
-echo "  ✓ IAM user (circleci-deploy)"
+echo "  ✓ IAM user"
 echo "  ✓ Security groups"
 echo ""
 echo "Remaining (not deleted):"

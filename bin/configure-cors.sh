@@ -6,7 +6,7 @@ set -eu
 
 : "${MEDIA_BUCKET:?Set MEDIA_BUCKET to the media S3 bucket name}"
 : "${FRONTEND_BUCKET:?Set FRONTEND_BUCKET to the frontend S3 bucket name}"
-: "${AWS_REGION:=us-east-1}"
+: "${AWS_REGION:?Set AWS_REGION to the AWS region}"
 
 echo "🔧 Configuring CORS for: ${MEDIA_BUCKET}"
 
