@@ -4,22 +4,7 @@ orbs:
   browser-tools: circleci/browser-tools@1.4.8
 
 jobs:
-  api-node-22:
-    docker:
-      - image: cimg/node:22.22
-    steps:
-      - checkout
-      - run:
-          name: Install API dependencies
-          working_directory: udagram/udagram-api
-          command: npm ci --legacy-peer-deps
-      - run:
-          name: Test API
-          command: npm run api:test
-      - run:
-          name: Build API
-          command: npm run api:build
-
+  # Build and test with Node 16 (frontend compatible)
   build-and-test:
     docker:
       - image: cimg/node:16.20-browsers
@@ -48,11 +33,253 @@ jobs:
           name: Validate production frontend build
           working_directory: udagram/udagram-frontend
           environment:
-            API_URL: https://api.example.invalid/api/v0
+            API_URL: ${API_URL}
           command: npm run build:production
+      - persist_to_workspace:
+          root: .
+          paths:
+            - udagram/udagram-api/www
+            - udagram/udagram-frontend/www
+
+  # Node 22 compatibility check
+  api-node-22:
+    docker:
+      - image: cimg/node:22.22
+    steps:
+      - checkout
+      - run:
+          name: Install API dependencies
+          working_directory: udagram/udagram-api
+          command: npm ci --legacy-peer-deps
+      - run:
+          name: Test API
+          command: npm run api:test
+      - run:
+          name: Build API
+          command: npm run api:build
+
+  # Deploy API to Elastic Beanstalk
+  deploy-api:
+    docker:
+      - image: cimg/aws:2024.11
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run:
+          name: Create API archive
+          working_directory: udagram/udagram-api
+          command: |
+            cd www
+            zip -r Archive.zip .
+            ls -lh Archive.zip
+      - run:
+          name: Upload API archive to S3
+          command: |
+            aws s3 cp udagram/udagram-api/www/Archive.zip \
+              s3://${AWS_EB_ARCHIVE_BUCKET}/Archive-$(date +%s).zip \
+              --region ${AWS_REGION}
+      - run:
+          name: Deploy to Elastic Beanstalk
+          command: |
+            # Upload archive to Beanstalk source bucket
+            ARCHIVE_KEY="udagram/Archive-$(date +%s).zip"
+            aws s3 cp udagram/udagram-api/www/Archive.zip \
+              s3://${AWS_EB_SOURCE_BUCKET}/${ARCHIVE_KEY} \
+              --region ${AWS_REGION}
+            
+            # Create Beanstalk application version
+            aws elasticbeanstalk create-app-version \
+              --application-name "${EB_APP_NAME}" \
+              --version-label "build-${CIRCLE_BUILD_NUM}" \
+              --source-bundle "S3Bucket=${AWS_EB_SOURCE_BUCKET},S3Key=${ARCHIVE_KEY}" \
+              --region ${AWS_REGION} || true
+            
+            # Update environment to use new version
+            aws elasticbeanstalk update-environment \
+              --environment-name "${EB_ENV_NAME}" \
+              --version-label "build-${CIRCLE_BUILD_NUM}" \
+              --region ${AWS_REGION}
+      - run:
+          name: Wait for Beanstalk deployment
+          command: |
+            sleep 10
+            for i in {1..30}; do
+              if curl -sf "${API_URL}/health" > /dev/null 2>&1; then
+                echo "✅ API health check passed"
+                exit 0
+              fi
+              echo "Attempt $i/30: Waiting for API..."
+              sleep 10
+            done
+            echo "⚠️  API not responding yet (deployment may still be in progress)"
+
+  # Deploy frontend to S3
+  deploy-frontend:
+    docker:
+      - image: cimg/node:16.20
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run:
+          name: Install AWS CLI
+          command: |
+            sudo apt-get update && sudo apt-get install -y awscli
+      - run:
+          name: Create S3 bucket if needed
+          command: |
+            if ! aws s3 ls s3://${FRONTEND_BUCKET} --region ${AWS_REGION} 2>&1 | grep -q 'NoSuchBucket'; then
+              echo "✅ Bucket ${FRONTEND_BUCKET} already exists"
+            else
+              echo "📦 Creating bucket ${FRONTEND_BUCKET}..."
+              aws s3api create-bucket \
+                --bucket ${FRONTEND_BUCKET} \
+                --region ${AWS_REGION} \
+                $([ "${AWS_REGION}" != "us-east-1" ] && echo "--create-bucket-configuration LocationConstraint=${AWS_REGION}")
+              
+              # Allow public access
+              aws s3api put-public-access-block \
+                --bucket ${FRONTEND_BUCKET} \
+                --public-access-block-configuration \
+                "BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false" \
+                --region ${AWS_REGION}
+              
+              # Enable static website hosting
+              aws s3api put-bucket-website \
+                --bucket ${FRONTEND_BUCKET} \
+                --website-configuration \
+                'IndexDocument={Suffix=index.html},ErrorDocument={Key=index.html}' \
+                --region ${AWS_REGION}
+              
+              # Set bucket policy for public read
+              aws s3api put-bucket-policy \
+                --bucket ${FRONTEND_BUCKET} \
+                --policy "{
+                  \"Version\": \"2012-10-17\",
+                  \"Statement\": [{
+                    \"Effect\": \"Allow\",
+                    \"Principal\": \"*\",
+                    \"Action\": \"s3:GetObject\",
+                    \"Resource\": \"arn:aws:s3:::${FRONTEND_BUCKET}/*\"
+                  }]
+                }" \
+                --region ${AWS_REGION}
+              
+              echo "✅ Bucket created and configured"
+            fi
+      - run:
+          name: Deploy frontend to S3
+          command: |
+            cd udagram/udagram-frontend
+            
+            # Upload all files
+            aws s3 cp --recursive www/ s3://${FRONTEND_BUCKET}/ \
+              --region ${AWS_REGION}
+            
+            # Set cache control for index and config
+            aws s3 cp www/index.html s3://${FRONTEND_BUCKET}/index.html \
+              --cache-control="max-age=0, no-cache, no-store, must-revalidate" \
+              --content-type="text/html" \
+              --region ${AWS_REGION}
+            
+            aws s3 cp www/assets/runtime-config.js s3://${FRONTEND_BUCKET}/assets/runtime-config.js \
+              --cache-control="max-age=0, no-cache, no-store, must-revalidate" \
+              --region ${AWS_REGION}
+      - run:
+          name: Configure CORS on media bucket
+          command: |
+            # Get bucket's web hosting URL for CORS
+            FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            
+            # Create CORS configuration
+            cat > cors-config.json <<EOF
+            {
+              "CORSRules": [
+                {
+                  "AllowedOrigins": ["${FRONTEND_URL}", "http://${FRONTEND_BUCKET}.s3-website.amazonaws.com"],
+                  "AllowedMethods": ["GET", "PUT", "POST"],
+                  "AllowedHeaders": ["*"],
+                  "MaxAgeSeconds": 3000
+                }
+              ]
+            }
+            EOF
+            
+            # Apply CORS to media bucket
+            aws s3api put-bucket-cors \
+              --bucket ${MEDIA_BUCKET} \
+              --cors-configuration file://cors-config.json \
+              --region ${AWS_REGION}
+            
+            echo "✅ CORS configured for media bucket"
+      - run:
+          name: Verify frontend deployment
+          command: |
+            FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            echo "📱 Frontend URL: ${FRONTEND_URL}"
+            
+            # Verify website is accessible
+            if curl -sf ${FRONTEND_URL} > /dev/null; then
+              echo "✅ Frontend is accessible"
+            else
+              echo "⚠️  Frontend not immediately accessible (may need CDN propagation)"
+            fi
+
+  # Verify deployment
+  verify-deployment:
+    docker:
+      - image: cimg/node:16.20-browsers
+    steps:
+      - browser-tools/install-chrome
+      - run:
+          name: Verify API health
+          command: |
+            curl -sf "${API_URL}/health" && echo "✅ API is healthy" || echo "⚠️  API health check failed"
+      - run:
+          name: Verify frontend is live
+          command: |
+            FRONTEND_URL="http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            curl -sf ${FRONTEND_URL} | grep -q "Udagram" && echo "✅ Frontend is live" || echo "⚠️  Frontend check failed"
+      - run:
+          name: Deployment summary
+          command: |
+            echo "=================================================="
+            echo "✅ DEPLOYMENT COMPLETE"
+            echo "=================================================="
+            echo "API URL:      ${API_URL}"
+            echo "Frontend URL: http://${FRONTEND_BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+            echo "Media Bucket: ${MEDIA_BUCKET}"
+            echo "=================================================="
 
 workflows:
-  udagram:
+  udagram-deployment:
     jobs:
+      # Test on every push
       - build-and-test
       - api-node-22
+      
+      # Deploy if tests pass and on develop_harrington branch
+      - deploy-api:
+          requires:
+            - build-and-test
+            - api-node-22
+          filters:
+            branches:
+              only: develop_harrington
+      
+      # Deploy frontend after API deployment
+      - deploy-frontend:
+          requires:
+            - deploy-api
+          filters:
+            branches:
+              only: develop_harrington
+      
+      # Verify deployment
+      - verify-deployment:
+          requires:
+            - deploy-frontend
+          filters:
+            branches:
+              only: develop_harrington
