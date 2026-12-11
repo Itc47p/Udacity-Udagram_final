@@ -4,10 +4,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 
 
 SCRIPT = Path(__file__).with_name("configure_api_environment.py")
+CONFIG = Path(__file__).with_name("config.yml")
 
 
 class ConfigureApiEnvironmentTest(unittest.TestCase):
@@ -81,6 +83,79 @@ class ConfigureApiEnvironmentTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         captured = json.loads(self.capture.read_text())
         self.assertFalse(Path(captured["path"]).exists())
+
+
+class DeployApiTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        directory = Path(self.temp.name)
+        aws = directory / "aws"
+        aws.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, pathlib, sys\n"
+            "args = sys.argv[1:]\n"
+            "log = pathlib.Path(os.environ['AWS_LOG'])\n"
+            "with log.open('a') as output: output.write(json.dumps(args) + '\\n')\n"
+            "if args[:2] == ['elasticbeanstalk', 'wait']:\n"
+            "    print('aws: error: argument operation: Invalid choice', file=sys.stderr)\n"
+            "    sys.exit(2)\n"
+            "if args[:2] == ['elasticbeanstalk', 'describe-environments']:\n"
+            "    calls = sum('describe-environments' in line for line in log.read_text().splitlines())\n"
+            "    print('Ready' if calls == 1 or (calls >= 3 and not os.environ.get('STAY_UPDATING')) else 'Updating')\n"
+        )
+        aws.chmod(0o700)
+        sleep = directory / "sleep"
+        sleep.write_text("#!/bin/sh\nexit 0\n")
+        sleep.chmod(0o700)
+        self.log = directory / "aws.log"
+        self.env = {
+            **os.environ,
+            "PATH": self.temp.name + os.pathsep + os.environ["PATH"],
+            "AWS_LOG": str(self.log),
+            "AWS_REGION": "test-region",
+            "EB_ENV_NAME": "test-environment",
+            "EB_APP_NAME": "test-app",
+            "AWS_EB_SOURCE_BUCKET": "test-bucket",
+            "CIRCLE_BUILD_NUM": "123",
+            "MEDIA_BUCKET": "test-media",
+            "POSTGRES_USERNAME": "test-user",
+            "POSTGRES_PASSWORD": "test-password",
+            "POSTGRES_DB": "test-db",
+            "POSTGRES_HOST": "test-host",
+            "JWT_SECRET": "test-secret",
+        }
+
+    def run_deploy(self):
+        config = CONFIG.read_text()
+        block = config.split("name: Deploy to Elastic Beanstalk\n          command: |\n", 1)[1]
+        command = textwrap.dedent(block.split("\n      - run:", 1)[0])
+        return subprocess.run(
+            ["bash", "-eo", "pipefail", "-c", command],
+            cwd=CONFIG.parent.parent, env=self.env, capture_output=True, text=True,
+        )
+
+    def calls(self):
+        return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+    def test_waits_for_configuration_update_before_deploying_version(self):
+        result = self.run_deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        describe = [i for i, args in enumerate(calls) if "describe-environments" in args]
+        version = next(i for i, args in enumerate(calls) if "--version-label" in args and "update-environment" in args)
+        self.assertGreaterEqual(len(describe), 3)
+        self.assertLess(describe[-1], version)
+
+    def test_does_not_deploy_version_if_configuration_update_times_out(self):
+        self.env["STAY_UPDATING"] = "1"
+        result = self.run_deploy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not become ready", result.stderr)
+        self.assertFalse(any(
+            "update-environment" in args and "--version-label" in args
+            for args in self.calls()
+        ))
 
 
 if __name__ == "__main__":

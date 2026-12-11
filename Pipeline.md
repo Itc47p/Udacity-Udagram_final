@@ -262,15 +262,15 @@ filters:
 
 5. **Wait for Beanstalk Environment Ready**
    ```bash
-   # Polling loop (60-second timeout)
-   while ! aws elasticbeanstalk describe-environments \
-     --environment-names ${EB_ENV_NAME} \
-     --query 'Environments[0].Status' \
-     | grep -q Ready
+   # Poll describe-environments until the status is Ready
+   aws elasticbeanstalk describe-environments \
+     --environment-name "${EB_ENV_NAME}" \
+     --region "${AWS_REGION}" \
+     --query 'Environments[0].Status' --output text
    ```
    - Checks if environment is in "Ready" state
    - Prevents deployment to unstable environment
-   - Waits up to 60 seconds
+   - Polls up to 60 times at five-second intervals
 
 6. **Create Elastic Beanstalk Application Version**
    ```bash
@@ -286,8 +286,7 @@ filters:
 7. **Update Elastic Beanstalk Configuration and Deploy**
    ```bash
    python3 .circleci/configure_api_environment.py
-   aws elasticbeanstalk wait environment-updated \
-     --environment-names "${EB_ENV_NAME}" --region "${AWS_REGION}"
+   wait_for_environment_ready
    aws elasticbeanstalk update-environment \
      --application-name ${EB_APP_NAME} \
      --environment-name ${EB_ENV_NAME} \
