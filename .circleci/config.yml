@@ -169,15 +169,33 @@ jobs:
                 "BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false" \
                 --region ${AWS_REGION}
               
-              # Enable static website hosting
-              aws s3api put-bucket-website \
-                --bucket ${FRONTEND_BUCKET} \
-                --website-configuration \
-                'IndexDocument={Suffix=index.html},ErrorDocument={Key=index.html}' \
-                --region ${AWS_REGION}
-              
               # Set bucket policy for public read
               aws s3api put-bucket-policy \
+                --bucket ${FRONTEND_BUCKET} \
+                --policy \
+                "{
+                  \"Version\": \"2012-10-17\",
+                  \"Statement\": [
+                    {
+                      \"Effect\": \"Allow\",
+                      \"Principal\": \"*\",
+                      \"Action\": \"s3:GetObject\",
+                      \"Resource\": \"arn:aws:s3:::${FRONTEND_BUCKET}/*\"
+                    }
+                  ]
+                }" \
+                --region ${AWS_REGION}
+            fi
+            
+            # Always ensure website hosting is enabled (even if bucket existed)
+            echo "Enabling static website hosting..."
+            aws s3api put-bucket-website \
+              --bucket ${FRONTEND_BUCKET} \
+              --website-configuration \
+              'IndexDocument={Suffix=index.html},ErrorDocument={Key=index.html}' \
+              --region ${AWS_REGION} || true
+            
+            echo "✅ Bucket configured"
                 --bucket ${FRONTEND_BUCKET} \
                 --policy "{
                   \"Version\": \"2012-10-17\",
