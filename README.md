@@ -1,5 +1,15 @@
 # Hosting a Full-Stack Application
 
+## 🚀 Live Deployment
+
+**Frontend Application:** http://udagram-frontend-chris-harrington.s3-website-us-east-1.amazonaws.com
+
+**API Server:** http://udagram-api-env-1.eba-c7epgf35.us-east-1.elasticbeanstalk.com
+
+**CI/CD Pipeline:** Automated deployment via CircleCI on push to `main` branch
+
+---
+
 ### **You can use you own project completed in previous courses or use the provided Udagram app for completing this final project.**
 
 ---
