@@ -62,11 +62,16 @@ jobs:
   # Deploy API to Elastic Beanstalk
   deploy-api:
     docker:
-      - image: cimg/aws:2024.09
+      - image: cimg/base:stable
     steps:
       - checkout
       - attach_workspace:
           at: .
+      - run:
+          name: Install AWS CLI and dependencies
+          command: |
+            apt-get update
+            apt-get install -y awscli zip
       - run:
           name: Create API archive
           working_directory: udagram/udagram-api
