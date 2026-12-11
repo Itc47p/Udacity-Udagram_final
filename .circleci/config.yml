@@ -33,7 +33,7 @@ jobs:
           name: Validate production frontend build
           working_directory: udagram/udagram-frontend
           environment:
-            API_URL: ${API_URL}
+            API_URL: $API_URL
           command: npm run build:production
       - persist_to_workspace:
           root: .
