@@ -10,7 +10,7 @@
 
 [CircleCI workflow #26](https://app.circleci.com/pipelines/github/Itc47p/Udacity-Udagram_final/26/workflows/7b707a1f-e3cc-40c7-8872-e9c843ceda10)
 shows successful API and frontend deployment jobs for commit `7dd33cc`.
-An [earlier workflow screenshot](screenshots/circleci-build.png) also shows
+A [workflow screenshot](screenshots/circleci-build-success.png) also shows
 the deployment sequence. Workflow #26 used the previous, non-blocking
 verification checks; the current pipeline fails if verification fails.
 

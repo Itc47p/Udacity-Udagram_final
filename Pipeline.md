@@ -491,6 +491,8 @@ filters:
 
 These are stored in CircleCI project settings and injected into jobs:
 
+![CircleCI project environment variable names, with values cropped out](screenshots/Environment_variables.png)
+
 | Variable | Value | Purpose |
 |----------|-------|---------|
 | `AWS_ACCESS_KEY_ID` | IAM user key | AWS authentication |
@@ -509,11 +511,24 @@ These are stored in CircleCI project settings and injected into jobs:
 
 ### Beanstalk Environment Variables (Runtime)
 
-The deploy job passes the settings above to Elastic Beanstalk before deploying
-the application version. `MEDIA_BUCKET` becomes `AWS_BUCKET` for the API.
-Optional settings are updated only when provided; remove obsolete optional
-settings in Elastic Beanstalk separately. Restrict access to CircleCI settings
-and Elastic Beanstalk environment configuration, and never commit secrets.
+The `deploy-api` job runs
+[configure_api_environment.py](.circleci/configure_api_environment.py), which
+passes the database settings, `JWT_SECRET`, `AWS_REGION` and `AWS_BUCKET` to
+Elastic Beanstalk with `aws elasticbeanstalk update-environment`.
+`MEDIA_BUCKET` becomes `AWS_BUCKET` for the API. AWS access keys authenticate
+the CircleCI job; they are not passed to the application. The script puts the
+settings in a private temporary file, removes it after the update, and fails
+when required settings are missing.
+
+Optional `POSTGRES_SSL_CA` and `URL` settings are updated only when provided;
+remove obsolete optional settings in Elastic Beanstalk separately. Configure
+`POSTGRES_SSL_CA` when the database requires verified TLS; see
+[API configuration](udagram/udagram-api/src/config/README.md).
+Restrict access to CircleCI settings and Elastic Beanstalk environment
+configuration, and never commit or print secrets.
+
+[CircleCI workflow #27](https://app.circleci.com/pipelines/github/Itc47p/Udacity-Udagram_final/27/workflows/ae42522b-ae79-41f4-bfa4-0b68e40885ab)
+shows the API deployment succeeding with this configuration.
 
 ---
 
