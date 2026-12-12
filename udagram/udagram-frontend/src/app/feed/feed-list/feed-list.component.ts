@@ -11,6 +11,8 @@ import { Subscription } from 'rxjs';
 export class FeedListComponent implements OnInit, OnDestroy {
   @Input() feedItems: FeedItem[];
   subscriptions: Subscription[] = [];
+  loadError: string;
+
   constructor( private feed: FeedProviderService ) { }
 
   async ngOnInit() {
@@ -19,7 +21,16 @@ export class FeedListComponent implements OnInit, OnDestroy {
       this.feedItems = items;
     }));
 
-    await this.feed.getFeed();
+    await this.loadFeed();
+  }
+
+  async loadFeed(): Promise<void> {
+    this.loadError = '';
+    try {
+      await this.feed.getFeed();
+    } catch (error) {
+      this.loadError = 'Unable to load posts. Check your connection and try again.';
+    }
   }
 
   ngOnDestroy(): void {

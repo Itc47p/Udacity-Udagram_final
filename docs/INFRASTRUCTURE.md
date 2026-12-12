@@ -23,3 +23,5 @@ Production configuration is supplied through CircleCI and Elastic Beanstalk;
 credentials must not be committed. AWS resources can incur charges.
 See [deployment configuration](PIPELINE.md#deployment-configuration) and the
 [API configuration reference](../udagram/udagram-api/src/config/README.md).
+
+See the [current infrastructure and pipeline diagrams](DIAGRAMS.md).

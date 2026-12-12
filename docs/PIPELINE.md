@@ -23,6 +23,7 @@ deployed application:
 
 Deployment jobs do not run on other branches. The implementation and job
 dependencies are in [CircleCI config](../.circleci/config.yml).
+See the [pipeline and infrastructure diagrams](DIAGRAMS.md).
 [A successful workflow](https://app.circleci.com/pipelines/github/Itc47p/Udacity-Udagram_final/27/workflows/ae42522b-ae79-41f4-bfa4-0b68e40885ab)
 shows both deployment jobs; a [workflow screenshot](../screenshots/circleci-build-success.png)
 is also available.

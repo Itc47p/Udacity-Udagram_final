@@ -19,6 +19,7 @@ verification checks; the current pipeline fails if verification fails.
 - [Infrastructure](docs/INFRASTRUCTURE.md)
 - [Application dependencies](docs/APP_DEPENDENCIES.md)
 - [Pipeline process](docs/PIPELINE.md)
+- [Infrastructure and pipeline diagrams](docs/DIAGRAMS.md)
 
 ---
 

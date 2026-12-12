@@ -131,7 +131,11 @@ class DeployApiTest(unittest.TestCase):
 
     def run_deploy(self):
         config = CONFIG.read_text()
-        block = config.split("name: Deploy to Elastic Beanstalk\n          command: |\n", 1)[1]
+        block = config.split(
+            "name: Apply CircleCI runtime secrets to Elastic Beanstalk and deploy API\n"
+            "          command: |\n",
+            1,
+        )[1]
         command = textwrap.dedent(block.split("\n      - run:", 1)[0])
         return subprocess.run(
             ["bash", "-eo", "pipefail", "-c", command],

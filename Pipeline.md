@@ -517,8 +517,10 @@ These are stored in CircleCI project settings and injected into jobs:
 
 The `deploy-api` job runs
 [configure_api_environment.py](.circleci/configure_api_environment.py), which
-passes the database settings, `JWT_SECRET`, `AWS_REGION` and `AWS_BUCKET` to
-Elastic Beanstalk with `aws elasticbeanstalk update-environment`.
+passes the database settings, `JWT_SECRET`, `AWS_REGION` and `AWS_BUCKET` from
+CircleCI to Elastic Beanstalk with `aws elasticbeanstalk update-environment`.
+This is the AWS API equivalent of `eb setenv KEY=VALUE` and runs before the
+new application version is deployed.
 `MEDIA_BUCKET` becomes `AWS_BUCKET` for the API. AWS access keys authenticate
 the CircleCI job; they are not passed to the application. The script puts the
 settings in a private temporary file, removes it after the update, and fails

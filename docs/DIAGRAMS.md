@@ -1,5 +1,36 @@
 # Architecture Diagram
 
+## Current Infrastructure Diagram
+
+```mermaid
+flowchart LR
+    user[User browser] -->|Loads static site| frontend[S3 frontend bucket]
+    frontend -->|API_URL requests| api[Elastic Beanstalk API]
+    frontend -->|Signed image requests| media[S3 media bucket]
+    api -->|PostgreSQL connection| database[(RDS PostgreSQL)]
+    api -->|Instance role access| media
+    circleci[CircleCI] -->|Encrypted runtime settings| api
+    circleci -->|Deploys static build| frontend
+```
+
+## Current Pipeline Diagram
+
+```mermaid
+flowchart TD
+    push[Push to GitHub] --> tests[build-and-test]
+    push --> node22[api-node-22]
+    tests -->|Both must pass on main| deployApi[deploy-api]
+    node22 -->|Both must pass on main| deployApi
+    deployApi --> runtime[Apply CircleCI runtime settings to Beanstalk]
+    runtime --> apiVersion[Deploy API version and verify API]
+    apiVersion --> deployFrontend[Deploy frontend to S3 and configure CORS]
+    deployFrontend --> verify[Verify frontend and API]
+    tests -. Other branches: no deployment .-> done[Build and test only]
+```
+
+The infrastructure and pipeline diagrams above describe the current
+CircleCI workflow. Older reference diagrams below are retained for context.
+
 ## System Infrastructure Overview
 
 ```

@@ -5,3 +5,9 @@
     align-items: center;
     background: var(--ion-color-light-tint);
   }
+
+  .feed-error {
+    padding: 1rem;
+    color: var(--ion-color-danger);
+    text-align: center;
+  }

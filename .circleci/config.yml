@@ -89,7 +89,7 @@ jobs:
               s3://${AWS_EB_ARCHIVE_BUCKET}/Archive-$(date +%s).zip \
               --region ${AWS_REGION}
       - run:
-          name: Deploy to Elastic Beanstalk
+          name: Apply CircleCI runtime secrets to Elastic Beanstalk and deploy API
           command: |
             # Upload archive to Beanstalk source bucket
             ARCHIVE_KEY="udagram/Archive-$(date +%s).zip"
@@ -138,6 +138,7 @@ jobs:
 
             wait_for_environment_ready
             # Environment updates and application version updates are separate operations.
+            # Uses the AWS API for eb setenv behavior without exposing values in argv.
             python3 .circleci/configure_api_environment.py
             wait_for_environment_ready
 
